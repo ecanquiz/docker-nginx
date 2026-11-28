@@ -78,32 +78,43 @@ http {
         # ============================================
         # API (NestJS) - /api/* → /api/${API_VERSION}/*
         # ============================================
-        location /api/ {
-            # Rewrite /api/ to /api/v1/ for example
-            rewrite ^/api/(.*)$ /api/${API_VERSION}/$1 break;
+        #location /api/ {
+        #    # Rewrite /api/ to /api/v1/ for example
+        #    rewrite ^/api/(.*)$ /api/${API_VERSION}/$1 break;
+        #
+        #    proxy_pass http://nest_api;
+        #    proxy_http_version 1.1;
+        #    
+        #    # Headers
+        #    proxy_set_header Host $host;
+        #    proxy_set_header X-Real-IP $remote_addr;
+        #    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        #    proxy_set_header X-Forwarded-Proto $scheme;
+        #    
+        #    # WebSocket support (Socket.io)
+        #    proxy_set_header Upgrade $http_upgrade;
+        #    proxy_set_header Connection "upgrade";
+        #
+        #    # Timeouts
+        #    proxy_connect_timeout 60s;
+        #    proxy_send_timeout 60s;
+        #    proxy_read_timeout 60s;
+        #   
+        #    # Buffering
+        #    proxy_buffering off;
+        #    proxy_request_buffering off;
+        #}
 
-            proxy_pass http://nest_api;
-            proxy_http_version 1.1;
-            
-            # Headers
-            proxy_set_header Host $host;
-            proxy_set_header X-Real-IP $remote_addr;
-            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-            proxy_set_header X-Forwarded-Proto $scheme;
-            
-            # WebSocket support (Socket.io)
-            proxy_set_header Upgrade $http_upgrade;
-            proxy_set_header Connection "upgrade";
-            
-            # Timeouts
-            proxy_connect_timeout 60s;
-            proxy_send_timeout 60s;
-            proxy_read_timeout 60s;
-            
-            # Buffering
-            proxy_buffering off;
-            proxy_request_buffering off;
-        }
+        # Exception: Allowing auth routes to go directly to NestJS
+        # (In case the verification email points directly to the backend)
+        # location /api/v1/auth/ {
+        #     proxy_pass http://nest_api;
+        #     proxy_http_version 1.1;
+        #     proxy_set_header Host $host;
+        #     proxy_set_header X-Real-IP $remote_addr;
+        #     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        #     proxy_set_header X-Forwarded-Proto $scheme;
+        # }
 
         # ============================================
         # WebSocket (Socket.io) - /socket.io/*
