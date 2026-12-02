@@ -141,6 +141,8 @@ NEST_UPSTREAM=nest-api:3001
 API_VERSION=v1
 
 NODE_ENV=production
+
+SERVER_NAME=xdomain.test api.xdomain.test
 ```
 
 ### 3. Create shared network (once)
@@ -235,7 +237,9 @@ Complete documentation is available in the [`docs/`](./docs) folder.
 | `NUXT_UPSTREAM` | Nuxt container name and port | `nuxt-app:3000` | `nuxt-app:3000` |
 | `NEST_UPSTREAM` | NestJS container name and port | `nest-api:3001` | `nest-api:3001` |
 | `API_VERSION` | API version for rewrite | `v1` | `v1`, `v2` |
+| `SERVER_NAME` | Domain(s) for Nginx server | `localhost` | `xdomain.test api.xdomain.test`, `xdomain.com` |
 | `NODE_ENV` | Environment | `production` | `production`, `development` |
+
 
 ---
 

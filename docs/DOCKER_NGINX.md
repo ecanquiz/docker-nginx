@@ -194,8 +194,9 @@ services:
       - NUXT_UPSTREAM=${NUXT_UPSTREAM:-nuxt-app:3000}
       - NEST_UPSTREAM=${NEST_UPSTREAM:-nest-api:3001}
       - API_VERSION=${API_VERSION:-v1}
+      - SERVER_NAME=${SERVER_NAME:-localhost}
     command: >
-      sh -c "envsubst '$${NUXT_UPSTREAM} $${NEST_UPSTREAM} $${API_VERSION}' 
+      sh -c "envsubst '$${NUXT_UPSTREAM} $${NEST_UPSTREAM} $${API_VERSION} $${SERVER_NAME}' 
       < /etc/nginx/nginx.conf.template 
       > /etc/nginx/nginx.conf 
       && nginx -g 'daemon off;'"
@@ -295,8 +296,8 @@ http {
     # Server
     # ============================================
     server {
-        listen 80;
-        server_name localhost;
+        listen 80;        
+        server_name ${SERVER_NAME};
 
         # ============================================
         # Security Headers
@@ -645,16 +646,25 @@ docker compose logs -f
 docker ps | grep nginx
 
 # 2. Frontend responds
-curl -I http://localhost/
+curl -I http://xdomain.com/
+# curl -I http://xdomain.test/
+# curl -I http://localhost/
 
-# 3. API responds
-curl http://localhost/api/products/public | head -5
+# 3. API (NestJS via Nuxt) responds
+curl http://xdomain.com/api/products/public | head -5
+# curl http://xdomain.test/api/products/public | head -5
+# curl http://localhost/api/products/public | head -5
+
 
 # 4. Health check
-curl http://localhost/health
+curl http://xdomain.com/health
+# curl http://xdomain.test/health
+# curl http://localhost/health
 
 # 5. Login works
-curl -X POST http://localhost/api/auth/login \
+# curl -X POST http://localhost/api/auth/login \
+# curl -X POST http://xdomain.test/api/auth/login \
+curl -X POST http://xdomain.com/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"customer@example.com","password":"Pass123!"}'
 ```
@@ -873,21 +883,12 @@ curl -I -H "Accept-Encoding: gzip" http://localhost/
 ### 1. `404 Not Found` on `/api/*`
 
 **Symptom:**
-```text
-POST http://localhost/api/auth/login → 404 Not Found
+POST http://xdomain.test/api/auth/login → 404 Not Found
 {"message":"Cannot POST /api/auth/login","error":"Not Found","statusCode":404}
-```
 
-**Cause:** NGINX forwards `/api/*` to NestJS, but NestJS expects `/api/v1/*`.
+**Cause:** Nginx is forwarding `/api/*` to Nuxt (Nitro), but Nuxt does not have a route for `/api/v1/*` or the route is not being handled correctly.
 
-**Solution:** Add `rewrite` rule in `nginx.conf.template`:
-
-```nginx
-location /api/ {
-    rewrite ^/api/(.*)$ /api/${API_VERSION}/$1 break;
-    proxy_pass http://nest_api;
-}
-```
+**Solution:** Ensure that Nitro (Nuxt) is properly handling the `/api/` routes. In our architecture, Nginx routes `/api/*` to Nuxt, and Nuxt (Nitro) internally calls NestJS. Check your Nuxt `server/api/` directory for the corresponding route.
 
 ---
 
@@ -1176,4 +1177,4 @@ location /api/ {
 
 ---
 
-**Last updated:** 2026-09-20
+**Last updated:** 2026-12-02

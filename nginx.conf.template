@@ -65,7 +65,9 @@ http {
     # ============================================
     server {
         listen 80;
-        server_name localhost;
+        server_name ${SERVER_NAME};
+        # server_name vinedosya.test api.vinedosya.test;
+        # server_name localhost;
 
         # ============================================
         # Security Headers
