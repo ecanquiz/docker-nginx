@@ -65,9 +65,17 @@ http {
     # ============================================
     server {
         listen 80;
+        # PRODUCTION: Uncomment the line below to enable HTTPS (SSL)
+        # listen 443 ssl;
         server_name ${SERVER_NAME};
         # server_name vinedosya.test api.vinedosya.test;
         # server_name localhost;
+
+        # PRODUCTION: Uncomment the 4 lines below to configure SSL certificates
+        # ssl_certificate /etc/nginx/certs/fullchain.pem;
+        # ssl_certificate_key /etc/nginx/certs/privkey.pem;
+        # ssl_protocols TLSv1.2 TLSv1.3;
+        # ssl_ciphers HIGH:!aNULL:!MD5;
 
         # ============================================
         # Security Headers

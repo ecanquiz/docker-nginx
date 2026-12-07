@@ -8,7 +8,7 @@ services:
     volumes:
       - ./nginx.conf.template:/etc/nginx/nginx.conf.template:ro
       - ./logs:/var/log/nginx
-      # Uncomment for SSL certificates (production)
+      # PRODUCTION: Uncomment the line below to mount SSL certificates
       # - ./certs:/etc/nginx/certs:ro
     environment:
       - NUXT_UPSTREAM=${NUXT_UPSTREAM:-nuxt-app:3000}
