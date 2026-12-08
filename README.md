@@ -196,7 +196,10 @@ Complete documentation is available in the [`docs/`](./docs) folder.
 
 | Document | Description |
 |----------|-------------|
+| [DEPLOYMENT_MICROSERVICES.md](docs/DEPLOYMENT_MICROSERVICES.md) | Microservices Deployment Guide (VPS) | 
 | [DOCKER_NGINX.md](./docs/DOCKER_NGINX.md) | Complete NGINX reverse proxy guide |
+| [TROUBLESHOOTING.md](./docs/TROUBLESHOOTING.md) | Troubleshooting Quick Reference |
+| [VPS_SERVER_SETUP.md](./docs/VPS_SERVER_SETUP.md) | VPS Server Setup Guide (Phase 2 - Cloud) |
 
 ### What's inside `DOCKER_NGINX.md`
 

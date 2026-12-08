@@ -61,75 +61,7 @@ The application is composed of 6 independent containers, all connected through a
 
 >⚠️ Important: Only Nginx exposes ports to the internet (`80`, `443`). All other containers are internal.
 
-## 2. VPS Preparation
-
-### 2.1 System Update & Essential Tools
-
-```bash
-# Ubuntu / Debian
-apt update && apt upgrade -y
-apt install -y curl git nano ufw
-
-# AlmaLinux / Rocky / CentOS
-dnf update -y
-dnf install -y curl git nano firewalld
-```
-
-### 2.2 Firewall
-
-```bash
-
-# Ubuntu (UFW)
-ufw allow OpenSSH
-ufw allow 80/tcp
-ufw allow 443/tcp
-ufw enable
-ufw status
-
-# AlmaLinux (firewalld)
-systemctl start firewalld
-systemctl enable firewalld
-firewall-cmd --permanent --add-service=http
-firewall-cmd --permanent --add-service=https
-firewall-cmd --reload
-```
-
->⚠️ Note: Some VPS providers (Hetzner, DigitalOcean, AWS) also have a Cloud Firewall in their panel. You must open ports 22, 80, and 443 there as well.
-
-### 2.3 Docker Installation
-
-```bash
-
-curl -fsSL https://get.docker.com -o get-docker.sh
-sh get-docker.sh
-systemctl start docker
-systemctl enable docker
-docker --version
-docker compose version
-```
-
-### 2.4 Login to GitHub Container Registry (GHCR)
-
-Since the application images are private, the server must authenticate to pull them.
-
-```bash
-export GHCR_PAT="<YOUR_GITHUB_TOKEN>"
-echo "$GHCR_PAT" | docker login ghcr.io -u <YOUR_GITHUB_USERNAME> --password-stdin
-
-# or more directly
-
-echo "<YOUR_GITHUB_TOKEN>" | docker login ghcr.io -u <YOUR_GITHUB_USERNAME> --password-stdin
-```
-
->Generate a Personal Access Token (PAT) with `read:packages` permissions.
-
-### 2.5 Create the Shared Network
-
-```bash
-docker network create app-network
-```
-
-## 3. Repository Structure
+## 2. Repository Structure
 
 Each service lives in its own folder inside `/root/microservices/`.
 
@@ -137,7 +69,7 @@ Each service lives in its own folder inside `/root/microservices/`.
 mkdir -p /root/microservices/{postgres,redis,mailhog,nest-api,nuxt-app,nginx}
 ```
 
-### 3.1 Clone Repositories
+### 2.1 Clone Repositories
 
 ```bash
 
@@ -155,7 +87,7 @@ cd /root/microservices/nuxt-app && git clone <NUXT_REPO_URL> .
 rm -rf app/ server/ public/ components/ package.json package-lock.json nuxt.config.ts Dockerfile .github/ .gitignore
 ```
 
-### 3.2 Expected Folder Structure
+### 2.2 Expected Folder Structure
 
 ```text
 
@@ -180,9 +112,9 @@ rm -rf app/ server/ public/ components/ package.json package-lock.json nuxt.conf
     └── .env
 ```
 
-## 4. Environment Variables
+## 3. Environment Variables
 
-### 4.1 Postgres `.env`
+### 3.1 Postgres `.env`
 
 ```env
 POSTGRES_PORT=5432
@@ -192,7 +124,7 @@ POSTGRES_DB=<DATABASE_NAME>
 PGDATA=pgdata
 ```
 
-### 4.2 Redis `.env`
+### 3.2 Redis `.env`
 
 ```env
 REDIS_HOST=redis
@@ -200,11 +132,11 @@ REDIS_PORT=6379
 REDIS_PASSWORD=<SECURE_PASSWORD>
 ```
 
-### 4.3 Mailhog
+### 3.3 Mailhog
 
 >No `.env` file is required. Configuration is static.
 
-### 4.4 NestJS `.env`
+### 3.4 NestJS `.env`
 
 ```env
 NODE_ENV=production
@@ -231,7 +163,7 @@ ENC_KEY=<SECURE_ENC_KEY>
 ENCRYPTION_ENABLED=true
 ```
 
-### 4.5 Nuxt `.env`
+### 3.5 Nuxt `.env`
 
 ```env
 NEST_API_URL=http://nest-api:3001
@@ -242,7 +174,7 @@ NUXT_PUBLIC_ENC_KEY=<SECURE_ENC_KEY>
 NUXT_PUBLIC_ENCRYPTION_ENABLED=true
 ```
 
-### 4.6 Nginx `.env`
+### 3.6 Nginx `.env`
 
 ```env
 NGINX_PORT=80
@@ -257,7 +189,7 @@ SERVER_NAME=<YOUR_DOMAIN>
 NODE_ENV=production
 ```
 
-## 5. Database Initialization (3 Methods)
+## 4. Database Initialization (3 Methods)
 
 The production `Dockerfile` only copies `dist/` and installs production dependencies. It lacks `tsx` and the `src/` folder, so **migrations cannot run inside the production container**.
 
@@ -349,11 +281,11 @@ ssh root@<YOUR_VPS_IP>
 docker exec -it postgres psql -U postgres -d <DATABASE_NAME> -c "SELECT COUNT(*) FROM users;"
 ```
 
-## 6. Local Testing (Simulating the Cloud)
+## 5. Local Testing (Simulating the Cloud)
 
 Before pointing a real domain to the VPS, you can simulate it locally using two methods.
 
-### 6.1 Option A: `/etc/hosts` (Simulate the Domain)
+### 5.1 Option A: `/etc/hosts` (Simulate the Domain)
 
 ```bash
 sudo cp /etc/hosts /etc/hosts.backup
@@ -380,7 +312,7 @@ Then visit `http://yourdomain.test`.
 
 Cleanup: Remove the line from `/etc/hosts` when done.
 
-### 6.2 Option B: SSH Tunnel (Simulate localhost)
+### 5.2 Option B: SSH Tunnel (Simulate localhost)
 
 ```bash
 ssh -L 8080:localhost:80 root@<YOUR_VPS_IP>
@@ -394,11 +326,11 @@ Visit `http://localhost:8080`.
 
 Cleanup: Press `Ctrl + C` to close the tunnel.
 
-## 7. Troubleshooting
+## 6. Troubleshooting
 
-### 7.1 `ENOTFOUND postgres` (NestJS cannot find Postgres)
+### 6.1 `ENOTFOUND postgres` (NestJS cannot find Postgres)
 
-Cause: Postgres is not running, or it's on a different network.
+**Cause:** Postgres is not running, or it's on a different network.
 
 **Solution:**
 
@@ -418,9 +350,9 @@ Ensure both containers are on `app-network`:
 docker network inspect app-network
 ```
 
-7.2 Postgres stuck in `Restarting` (Version 18 Issue)
+### 6.2 Postgres stuck in `Restarting` (Version 18 Issue)
 
-Cause: `postgres:latest` (v18+) changed the data volume path from `/var/lib/postgresql/data` to `/var/lib/postgresql`.
+**Cause:** `postgres:latest` (v18+) changed the data volume path from `/var/lib/postgresql/data` to `/var/lib/postgresql`.
 
 **Solution:**
 
@@ -439,9 +371,9 @@ docker compose down
 docker compose up -d
 ```
 
-### 7.3 Database `<DATABASE_NAME>` does not exist
+### 6.3 Database `<DATABASE_NAME>` does not exist
 
-Cause: `POSTGRES_DB` was added to `.env` after the container had already been initialized.
+**Cause:** `POSTGRES_DB` was added to `.env` after the container had already been initialized.
 
 **Solution:**
 
@@ -455,7 +387,24 @@ docker compose up -d
 docker exec -it postgres psql -U postgres -c "CREATE DATABASE \"<DATABASE_NAME>\";"
 ```
 
-### 7.4 `crypto.subtle is undefined` (Encryption fails in browser)
+### 6.4 password authentication failed for user "postgres"
+
+**Cause:** The volume `pgdata` was initialized with a different password (or no password), and the new `.env` password doesn't match.
+
+**Solution:**
+
+```bash
+# Force the password to match the .env
+docker exec -it postgres psql -U postgres -c "ALTER USER postgres WITH PASSWORD 'secret';"
+```
+
+Then restart NestJS:
+
+```bash
+docker compose restart nest-api
+```
+
+### 6.5 `crypto.subtle is undefined` (Encryption fails in browser)
 
 **Cause:** Browsers block the Web Crypto API on non-secure origins (HTTP). Only localhost and HTTPS are considered secure.
 
@@ -465,7 +414,7 @@ docker exec -it postgres psql -U postgres -c "CREATE DATABASE \"<DATABASE_NAME>\
 
 - **Production:** Configure SSL with Let's Encrypt (Certbot).
 
-### 7.5 `502 Bad Gateway` on Nuxt
+### 6.6 `502 Bad Gateway` on Nuxt
 
 **Symptom:** Nginx throws 502, but Nest works.
 
@@ -479,78 +428,92 @@ docker compose logs nuxt-app
 
 If it says `Listening on http://0.0.0.0:3001`, ensure `PORT=3000` is explicitly set in the `environment`: block of the `nuxt-app` service in `docker-compose.yml`.
 
-### 7.6 `404 Not Found` on `/api/*` routes
+### 6.7 `404 Not Found` on `/api/*` routes
 
 **Cause:** Nginx is forwarding `/api/*` to NestJS instead of Nuxt/Nitro, or the rewrite rule is duplicated.
 
 **Solution:** In the current architecture, `/api/` routes go to Nuxt (Nitro), which then calls NestJS internally. Ensure the `location /api/` block is **commented out** in `nginx.conf.template`.
 
-## 7.7 Login returns `200 OK` but shows `can't access property "user"`
+## 6.8 Login returns `200 OK` but shows `can't access property "user"`
 
 **Cause:** The backend is returning an encrypted error (e.g., 401), and the frontend is not decrypting it before reading `.user`.
 
 **Solution:** Ensure the encryption plugin (`01-encryption.client.ts`) handles errors and calls `JSON.parse` on the decrypted response.
 
-## 8. Next Steps (Production)
+## 7. SSL Configuration (Let's Encrypt)
 
-### 8.1 Domain & DNS
-
-1. Purchase a domain (Namecheap, Cloudflare, etc.).
-2. Create an A record pointing to `<YOUR_VPS_IP>`.
-3. Wait for propagation (15 min – 24 hours).
-
-### 8.2 Update Environment Variables
+Once the domain is pointing to the VPS:
 
 ```bash
-# Nginx .env
-SERVER_NAME=yourdomain.com
+# 1. Stop Nginx to free port 80
+cd /root/microservices/nginx
+docker compose down
 
-# Nuxt .env
-NUXT_PUBLIC_NEST_API_URL=https://yourdomain.com/api
-NUXT_PUBLIC_NEST_WS_URL=wss://yourdomain.com
+# 2. Obtain the certificate (standalone mode)
+certbot certonly --standalone -d <YOUR_DOMAIN> -d www.<YOUR_DOMAIN>
 
-# Restart affected containers
-docker compose -f /root/microservices/nginx/docker-compose.yml up -d
-docker compose -f /root/microservices/nuxt-app/docker-compose.yml up -d
+# 3. Copy certificates to the Nginx project folder
+mkdir -p /root/microservices/nginx/certs
+cp /etc/letsencrypt/live/<YOUR_DOMAIN>/fullchain.pem /root/microservices/nginx/certs/
+cp /etc/letsencrypt/live/<YOUR_DOMAIN>/privkey.pem /root/microservices/nginx/certs/
+chmod 644 /root/microservices/nginx/certs/*.pem
+
+# 4. Uncomment the PRODUCTION lines in docker-compose.yml (certs volume)
+# and nginx.conf.template (listen 443 ssl + ssl_certificate lines)
+
+# 5. Restart Nginx
+docker compose up -d
+
+# 6. Update .env to use HTTPS/WSS
+# 6.1 Nginx .env
+# SERVER_NAME=yourdomain.com
+# 6.1. Nuxt .env
+# NUXT_PUBLIC_NEST_API_URL=https://<YOUR_DOMAIN>/api
+# NUXT_PUBLIC_NEST_WS_URL=wss://<YOUR_DOMAIN>
+
+# 7. Restart affected containers
+cd /root/microservices/ngnix
+docker compose down
+docker compose up -d
+cd /root/microservices/nuxt-app
+docker compose down
+docker compose up -d
 ```
 
-### 8.3 SSL with Let's Encrypt (Certbot)
+**Automatic Renewal**
+
+Certbot automatically sets up a cron job or systemd timer to renew the certificate before it expires (every 90 days). You don't need to do anything manually.
+
+## 8. Production Checklist
+
+- □ VPS firewall allows ports 22, 80, 443.
+- □ Docker network `app-network` exists.
+- □ All 6 containers are running (`docker ps`).
+- □ Database is initialized (migrations + seeders).
+- □ `.env` files are configured with production values.
+- □ DNS A record points to the VPS IP.
+- □ SSL certificate is obtained and configured.
+- □ Nginx is serving HTTPS (port 443).
+- □ Nuxt `.env` uses `https://` and `wss://`.
+- □ PWA is installable on mobile devices.
+
+## 9 Backups (Maintenance)
+
+It is critical to back up both the database and the Docker volumes regularly.
+
+### Backup the Database
 
 ```bash
-apt install -y certbot python3-certbot-nginx
-certbot --nginx -d yourdomain.com -d www.yourdomain.com
-```
-
-Certbot will automatically:
-
-- Obtain a free SSL certificate.
-- Configure Nginx to use HTTPS.
-- Set up automatic renewal.
-
-### 8.4 Security Hardening
-
-```bash
-# Install Fail2ban (brute-force protection)
-apt install -y fail2ban
-systemctl enable fail2ban
-systemctl start fail2ban
-
-# Disable root password login (use SSH keys only)
-nano /etc/ssh/sshd_config
-# Set: PermitRootLogin prohibit-password
-systemctl restart sshd
-```
-
-### 8.5 Backups
-
-```bash
-# Backup the database
 docker exec postgres pg_dump -U postgres <DATABASE_NAME> > backup_$(date +%Y%m%d).sql
+```
 
-# Backup Docker volumes
+### Backup Docker Volumes
+```
 tar -czf volumes_backup_$(date +%Y%m%d).tar.gz /var/lib/docker/volumes/
 ```
 
-**Last updated: 2026-12-04**
+>⚠️ Best Practice: Automate these commands with a `cron` job and store the backups in a remote location (e.g., S3, Backblaze B2) to survive a VPS failure.
 
-**Status: ✅ Ready for Production (pending domain + SSL)**
+**Last updated: 2026-12-08**
+
+**Status: ✅ Ready for Production**
