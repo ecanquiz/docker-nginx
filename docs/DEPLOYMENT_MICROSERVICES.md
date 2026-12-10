@@ -404,6 +404,81 @@ Then restart NestJS:
 docker compose restart nest-api
 ```
 
+**If the problem persists:**
+
+If the problem persists, the best thing to do is to recreate the Postgres container so that it correctly retrieves the environment variables. This way, the megachargers and seeders will have to run again.
+
+**🧹 Step 1:** Stop and delete the container and its volume
+
+Connect to the VPS and run:
+
+```bash
+cd /root/microservices/postgres
+
+# Stop and delete the container (without -v so as not to delete the volume yet)
+docker compose down
+
+# Delete the pgdata folder (the bind mount volume)
+rm -rf pgdata
+
+# Verify that the folder no longer exists
+ls -la
+```
+
+**🚀 Step 2: Restart Postgres (with the empty folder)**
+
+```bash
+docker compose up -d
+```
+
+Postgres will see that the `pgdata` folder is empty, it will initialize again and create the `ecommerce-db` database with the password that is in the `.env` (`secret`).
+
+**🔍 Step 3: Verify that the database was created correctly**
+
+```bash
+# View the databases
+docker exec -it postgres psql -U postgres -l
+
+# You should see "ecommerce-db" in the list
+```
+
+** 🛠️ Paso 4: Correr las migraciones y seeders (desde tu local, vía túnel SSH)**
+
+1. On your local machine, open the tunnel:
+
+```bash
+ssh -L 5433:localhost:5432 root@<YOUR_VPS_IP>
+```
+(Leave this terminal open).
+
+2. In another local terminal, go to your NestJS repo and temporarily update the `.env`:
+
+```env
+DB_HOST=localhost
+DB_PORT=5433
+DB_DATABASE=ecommerce-db
+DB_USERNAME=postgres
+DB_PASSWORD=secret
+```
+
+3. Run migrations and seeders:
+
+```bash
+npm run migration:run
+npm run db:seed:dev
+```
+
+4. Restores the local `.env` to its original values.
+
+5. Close the tunnel (Ctrl + C).
+
+** 🚀 Step 5: Restart NestJS **
+
+```bash
+cd /root/microservices/nest-api
+docker compose restart nest-api
+```
+
 ### 6.5 `crypto.subtle is undefined` (Encryption fails in browser)
 
 **Cause:** Browsers block the Web Crypto API on non-secure origins (HTTP). Only localhost and HTTPS are considered secure.
